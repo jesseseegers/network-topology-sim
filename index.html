@@ -1039,16 +1039,16 @@
                 this.masterContainer.setEnabled(false); 
                 
                 this.trailSystem = isMobile ? null : new BABYLON.ParticleSystem("trails", 2000, scene);
-                this.trailSystem.particleTexture = new BABYLON.Texture("https://www.babylonjs-playground.com/textures/flare.png", scene);
-                this.trailSystem.minSize = 0.05;
-                this.trailSystem.maxSize = 0.2;
-                this.trailSystem.minLifeTime = 0.3;
-                this.trailSystem.maxLifeTime = 0.6;
-                this.trailSystem.emitRate = 0; 
-                this.trailSystem.blendMode = BABYLON.ParticleSystem.BLENDMODE_ONEONE;
-                this.trailSystem.gravity = new BABYLON.Vector3(0, 0, 0);
-                this.trailSystem.color1 = new BABYLON.Color4(0.2, 0.4, 1.0, 1.0);
                 if (this.trailSystem) {
+                    this.trailSystem.particleTexture = new BABYLON.Texture("https://www.babylonjs-playground.com/textures/flare.png", scene);
+                    this.trailSystem.minSize = 0.05;
+                    this.trailSystem.maxSize = 0.2;
+                    this.trailSystem.minLifeTime = 0.3;
+                    this.trailSystem.maxLifeTime = 0.6;
+                    this.trailSystem.emitRate = 0; 
+                    this.trailSystem.blendMode = BABYLON.ParticleSystem.BLENDMODE_ONEONE;
+                    this.trailSystem.gravity = new BABYLON.Vector3(0, 0, 0);
+                    this.trailSystem.color1 = new BABYLON.Color4(0.2, 0.4, 1.0, 1.0);
                     this.trailSystem.colorDead = new BABYLON.Color4(0, 0, 0.2, 0.0);
                     this.trailSystem.start();
                 }
