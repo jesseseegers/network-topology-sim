@@ -230,12 +230,13 @@
         #ui-layer::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 2px; }
 
         @media (max-width: 768px) {
-            /* Structure Panel - Compact Height for Mobile */
+            /* Structure Panel - share row with logo group on Mobile */
             #top-bar { 
-                left: 74px;  
-                right: 74px; 
+                top: 10px;
+                left: 50px;  
+                right: 145px; 
                 width: auto;
-                padding: 14px 16px; /* Increased vertical padding slightly */
+                padding: 14px 16px;
             }
             .structure-header { margin-bottom: 10px; font-size: 10px; } /* Increased margin to avoid overlap */
             .structure-labels { margin-top: 10px; } /* Increased margin to avoid overlap */
@@ -243,7 +244,7 @@
             
             /* Left Panel Full Height & Compact Spacing */
             #ui-layer { 
-                top: 120px; /* Adjusted to 120px to match Top Bar Gap (20top + ~80height + 20gap) */
+                top: 120px;
                 left: 10px;
                 width: 40%;
                 min-width: 180px; 
@@ -289,14 +290,33 @@
                 box-shadow: inset 2px 2px 4px rgba(0,0,0,0.6), inset -1px -1px 2px rgba(255,255,255,0.15);
             }
         }
-        /* --- Top Right Button Group --- */
+        /* --- Top Right Group --- */
         #top-right-group {
             position: absolute;
             top: 20px;
             right: 20px;
             display: flex;
+            flex-direction: column;
+            align-items: flex-end;
             gap: 10px;
             z-index: 100;
+        }
+
+        #home-logo {
+            display: block;
+            text-decoration: none;
+        }
+        #home-logo img {
+            width: 200px;
+            filter: brightness(0) invert(1);
+            opacity: 0.7;
+            transition: opacity 0.2s;
+        }
+        #home-logo:hover img { opacity: 1; }
+
+        #top-right-buttons {
+            display: flex;
+            gap: 10px;
         }
 
         #info-btn {
@@ -322,31 +342,6 @@
             color: white;
             border-color: rgba(65, 105, 225, 0.5);
         }
-
-        #home-btn {
-            height: 44px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: rgba(20, 20, 25, 0.5);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 12px;
-            cursor: pointer;
-            transition: all 0.2s;
-            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
-            padding: 0 12px;
-            text-decoration: none;
-        }
-        #home-btn:hover {
-            background: rgba(65, 105, 225, 0.3);
-            border-color: rgba(65, 105, 225, 0.5);
-        }
-        #home-btn img {
-            height: 16px;
-            filter: brightness(0) invert(1);
-            opacity: 0.7;
-        }
-        #home-btn:hover img { opacity: 1; }
 
         /* --- Credits Modal --- */
         .credits-overlay {
@@ -419,15 +414,9 @@
         .credits-close:hover { color: white; border-color: rgba(255,255,255,0.4); }
 
         @media (max-width: 768px) {
-            #top-right-group { gap: 6px; }
-            #home-btn {
-                height: 28px;
-                padding: 0 8px;
-                background: linear-gradient(145deg, rgba(25,25,30,0.7), rgba(15,15,20,0.7));
-                box-shadow: 4px 4px 8px rgba(0,0,0,0.6), -2px -2px 4px rgba(255,255,255,0.15);
-                border: none;
-            }
-            #home-btn img { height: 10px; }
+            #top-right-group { gap: 6px; right: 10px; top: 10px; }
+            #home-logo img { width: 120px; }
+            #top-right-buttons { gap: 6px; }
             .credits-modal { padding: 24px; }
             .credits-modal p { font-size: 13px; }
         }
@@ -444,13 +433,15 @@
     <!-- Main Navigation Toggle (Left Arrow / Menu) -->
     <button id="toggle-ui" class="glass-panel">←</button>
 
-    <!-- Top Right Buttons -->
+    <!-- Top Right Logo & Buttons -->
     <div id="top-right-group">
-        <button id="btn-reset-stats" title="Reset Simulation">⟳</button>
-        <button id="info-btn" title="Credits" onclick="document.getElementById('credits-overlay').classList.add('visible')">i</button>
-        <a id="home-btn" href="https://spatialculturesthinkingpartner.com" title="Spatial Cultures Thinking Partner" target="_blank">
+        <a id="home-logo" href="https://spatialculturesthinkingpartner.com" title="Spatial Cultures Thinking Partner" target="_blank">
             <img src="https://freight.cargo.site/t/original/i/A2562543617756087995641323833457/230718_Word-Mark-Final_spacing_trans-02.png" alt="Spatial Cultures Thinking Partner">
         </a>
+        <div id="top-right-buttons">
+            <button id="btn-reset-stats" title="Reset Simulation">⟳</button>
+            <button id="info-btn" title="Credits" onclick="document.getElementById('credits-overlay').classList.add('visible')">i</button>
+        </div>
     </div>
 
     <!-- Credits Modal -->
