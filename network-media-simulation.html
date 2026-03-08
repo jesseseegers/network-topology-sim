@@ -1,0 +1,1400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Network Topology Simulation</title>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <!-- Babylon.js Core -->
+    <script src="https://cdn.babylonjs.com/babylon.js"></script>
+    <script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
+
+    <style>
+        /* --- CSS Reset & Base --- */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body, html { width: 100%; height: 100%; overflow: hidden; font-family: 'Inter', sans-serif; background: #050510; }
+
+        /* --- Canvas --- */
+        #renderCanvas {
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+            outline: none;
+        }
+
+        /* --- Common Glassmorphism --- */
+        .glass-panel {
+            background: rgba(20, 20, 25, 0.5);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+            color: #ffffff;
+        }
+
+        /* --- UI Overlay (Left Panel) --- */
+        #ui-layer {
+            position: absolute;
+            top: 140px; /* Increased to create 20px gap below 100px-tall Top Bar (+20px top margin) */
+            left: 20px;
+            width: 300px;
+            max-height: calc(100vh - 160px); /* Adjusted for new top position */
+            overflow-y: auto;
+            padding: 20px;
+            z-index: 10;
+            transition: transform 0.3s cubic-bezier(0.4, 0.0, 0.2, 1), opacity 0.3s;
+            transform-origin: top left;
+        }
+
+        #ui-layer.hidden {
+            transform: translateX(-20px);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* --- Top Bar Controls (Structure Slider) --- */
+        #top-bar {
+            position: absolute;
+            top: 20px;
+            left: 80px; 
+            width: 300px; /* Fixed width on desktop */
+            padding: 16px 20px; 
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        /* --- Typography --- */
+        h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: #888; margin-top: 24px; margin-bottom: 12px; font-weight: 700; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 4px; }
+        h2:first-of-type { margin-top: 0; }
+        
+        /* --- Controls --- */
+        .control-group { margin-bottom: 16px; }
+        .control-label { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 13px; color: #ccc; }
+        .control-value { color: #87CEFA; font-weight: 600; font-family: monospace; }
+
+        /* Sliders (Base Desktop) */
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            outline: none;
+            transition: background 0.2s;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #87CEFA;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(135, 206, 250, 0.3);
+            transition: transform 0.1s;
+            margin-top: -5px; 
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+        /* Structure Slider Specifics */
+        .structure-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: #aaa;
+            margin-bottom: 16px; 
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 700;
+        }
+        #top-bar input[type="range"] {
+            margin-bottom: 8px; 
+        }
+        .structure-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 10px;
+            color: #555;
+            margin-top: 12px; 
+            font-weight: 500;
+        }
+        .structure-labels span { flex: 1; text-align: center; cursor: pointer; transition: color 0.2s; }
+        .structure-labels span:hover { color: #87CEFA; }
+        .structure-labels span:first-child { text-align: left; }
+        .structure-labels span:last-child { text-align: right; }
+
+        /* --- Unified Stats Panel (Bottom Right) - Grid Layout --- */
+        #stats-panel {
+            position: absolute;
+            bottom: 20px; 
+            right: 20px;
+            top: auto;   
+            width: auto;
+            min-width: 140px;
+            padding: 16px;
+            z-index: 9;
+            pointer-events: none;
+            display: grid;
+            grid-template-columns: 1fr auto;
+            column-gap: 12px;
+            row-gap: 4px;
+            align-items: center;
+        }
+        /* Labels (Odd children) */
+        #stats-panel span:nth-child(odd) {
+            text-align: right;
+            font-size: 12px;
+            color: #aaa;
+        }
+        /* Values (Even children) */
+        #stats-panel span:nth-child(even) {
+            text-align: left; /* Changed to Left Align */
+            color: #fff; 
+            font-weight: 700; 
+            font-family: monospace; 
+            font-size: 13px; 
+            min-width: 40px; /* Prevent jogging */
+        }
+        
+        /* --- Reset Button --- */
+        #btn-reset-stats {
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(20, 20, 25, 0.5); 
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            color: #87CEFA;
+            font-size: 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+            z-index: 100;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+        }
+        #btn-reset-stats:hover {
+            background: rgba(65, 105, 225, 0.3);
+            color: white;
+            border-color: rgba(65, 105, 225, 0.5);
+        }
+
+        /* --- Toggle UI Button (Fixed Top Left) --- */
+        #toggle-ui {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 100;
+            transition: all 0.2s;
+            font-size: 18px;
+        }
+        #toggle-ui:hover { background: rgba(60, 60, 70, 0.9); }
+
+        /* Loading Screen */
+        #loading {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #050510;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+            transition: opacity 0.5s;
+        }
+        .spinner {
+            width: 40px; height: 40px;
+            border: 4px solid #333;
+            border-top: 4px solid #4169E1;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Custom Scrollbar for UI Layer */
+        #ui-layer::-webkit-scrollbar { width: 4px; }
+        #ui-layer::-webkit-scrollbar-track { background: rgba(0,0,0,0.1); }
+        #ui-layer::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 2px; }
+
+        @media (max-width: 768px) {
+            /* Structure Panel - Compact Height for Mobile */
+            #top-bar { 
+                left: 74px;  
+                right: 74px; 
+                width: auto;
+                padding: 14px 16px; /* Increased vertical padding slightly */
+            }
+            .structure-header { margin-bottom: 10px; font-size: 10px; } /* Increased margin to avoid overlap */
+            .structure-labels { margin-top: 10px; } /* Increased margin to avoid overlap */
+            #top-bar input[type="range"] { margin-bottom: 2px; }
+            
+            /* Left Panel Full Height & Compact Spacing */
+            #ui-layer { 
+                top: 120px; /* Adjusted to 120px to match Top Bar Gap (20top + ~80height + 20gap) */
+                left: 10px;
+                width: 40%;
+                min-width: 180px; 
+                max-height: calc(100vh - 130px);
+                bottom: 10px;
+            }
+            #ui-layer h2 { margin-top: 12px; margin-bottom: 6px; }
+            #ui-layer .control-group { margin-bottom: 10px; }
+
+            /* Stats Panel Position */
+            #stats-panel {
+                min-width: 100px;
+                padding: 10px;
+                right: 10px; 
+                bottom: 10px;
+                column-gap: 8px;
+            }
+            #stats-panel span:nth-child(odd) { font-size: 10px; }
+            #stats-panel span:nth-child(even) { font-size: 11px; min-width: 30px; }
+
+            /* --- Neumorphic Slider Handles for Mobile --- */
+            input[type="range"]::-webkit-slider-thumb {
+                width: 20px;
+                height: 20px;
+                border-radius: 8px;
+                margin-top: -8px; 
+                background: #87CEFA; /* Matches Desktop Color */
+                box-shadow: 2px 2px 6px rgba(0,0,0,0.5), -1px -1px 2px rgba(255,255,255,0.2);
+                border: none;
+            }
+
+            /* --- Small Neumorphic Buttons for Mobile --- */
+            #toggle-ui, #btn-reset-stats, #info-btn {
+                width: 28px;
+                height: 28px;
+                font-size: 14px;
+                background: linear-gradient(145deg, rgba(25,25,30,0.7), rgba(15,15,20,0.7));
+                /* More prominent shadows */
+                box-shadow: 4px 4px 8px rgba(0,0,0,0.6), -2px -2px 4px rgba(255,255,255,0.15);
+                border: none;
+            }
+            #toggle-ui:active, #btn-reset-stats:active {
+                box-shadow: inset 2px 2px 4px rgba(0,0,0,0.6), inset -1px -1px 2px rgba(255,255,255,0.15);
+            }
+        }
+        /* --- Top Right Button Group --- */
+        #top-right-group {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+            z-index: 100;
+        }
+
+        #info-btn {
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(20, 20, 25, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            color: #87CEFA;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+            font-family: 'Inter', serif;
+            font-style: italic;
+            font-weight: 600;
+        }
+        #info-btn:hover {
+            background: rgba(65, 105, 225, 0.3);
+            color: white;
+            border-color: rgba(65, 105, 225, 0.5);
+        }
+
+        #home-btn {
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(20, 20, 25, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+            padding: 0 12px;
+            text-decoration: none;
+        }
+        #home-btn:hover {
+            background: rgba(65, 105, 225, 0.3);
+            border-color: rgba(65, 105, 225, 0.5);
+        }
+        #home-btn img {
+            height: 16px;
+            filter: brightness(0) invert(1);
+            opacity: 0.7;
+        }
+        #home-btn:hover img { opacity: 1; }
+
+        /* --- Credits Modal --- */
+        .credits-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        .credits-overlay.visible { display: flex; }
+        .credits-modal {
+            background: rgba(20, 20, 25, 0.95);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 16px;
+            padding: 40px;
+            max-width: 480px;
+            width: 90%;
+            color: #fff;
+            position: relative;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+            font-family: 'Inter', sans-serif;
+        }
+        .credits-modal h3 {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #888;
+            margin: 0 0 20px 0;
+            font-weight: 700;
+        }
+        .credits-modal p {
+            font-size: 14px;
+            line-height: 1.7;
+            color: #ccc;
+            margin: 0 0 12px 0;
+        }
+        .credits-modal p em { font-style: italic; color: #fff; }
+        .credits-modal a { color: #87CEFA; text-decoration: none; }
+        .credits-modal a:hover { text-decoration: underline; }
+        .credits-modal .credits-thanks {
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid rgba(255,255,255,0.08);
+        }
+        .credits-modal .credits-thanks p {
+            font-size: 13px;
+            color: #888;
+            margin: 0 0 6px 0;
+        }
+        .credits-close {
+            position: absolute;
+            top: 16px; right: 16px;
+            width: 32px; height: 32px;
+            background: none;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 8px;
+            color: #888;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        .credits-close:hover { color: white; border-color: rgba(255,255,255,0.4); }
+
+        @media (max-width: 768px) {
+            #top-right-group { gap: 6px; }
+            #home-btn {
+                height: 28px;
+                padding: 0 8px;
+                background: linear-gradient(145deg, rgba(25,25,30,0.7), rgba(15,15,20,0.7));
+                box-shadow: 4px 4px 8px rgba(0,0,0,0.6), -2px -2px 4px rgba(255,255,255,0.15);
+                border: none;
+            }
+            #home-btn img { height: 10px; }
+            .credits-modal { padding: 24px; }
+            .credits-modal p { font-size: 13px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 3D Canvas -->
+    <canvas id="renderCanvas"></canvas>
+
+    <!-- Loading -->
+    <div id="loading"><div class="spinner"></div></div>
+
+    <!-- Main Navigation Toggle (Left Arrow / Menu) -->
+    <button id="toggle-ui" class="glass-panel">←</button>
+
+    <!-- Top Right Buttons -->
+    <div id="top-right-group">
+        <button id="btn-reset-stats" title="Reset Simulation">⟳</button>
+        <button id="info-btn" title="Credits" onclick="document.getElementById('credits-overlay').classList.add('visible')">i</button>
+        <a id="home-btn" href="https://spatialculturesthinkingpartner.com" title="Spatial Cultures Thinking Partner" target="_blank">
+            <img src="https://freight.cargo.site/t/original/i/A2562543617756087995641323833457/230718_Word-Mark-Final_spacing_trans-02.png" alt="Spatial Cultures Thinking Partner">
+        </a>
+    </div>
+
+    <!-- Credits Modal -->
+    <div id="credits-overlay" class="credits-overlay" onclick="if(event.target===this)this.classList.remove('visible')">
+        <div class="credits-modal">
+            <button class="credits-close" onclick="document.getElementById('credits-overlay').classList.remove('visible')">✕</button>
+            <h3>Credits</h3>
+            <p>Created for the essay <em>Neural Media Literacy</em> by Jesse Seegers, published in <a href="https://example.com/code-essay-placeholder" target="_blank">CODE magazine issue 04</a>.</p>
+            <div class="credits-thanks">
+                <p>Special thanks to Marie Berger and Patricia Bondesson Kavanagh.</p>
+                <p>Created with Claude Sonnet/Opus 3.7–4.6 and Gemini 2–3.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Structure Control (Always Visible Top Left) -->
+    <div id="top-bar" class="glass-panel">
+        <div class="structure-header">
+            <span>Topology</span>
+            <span id="val-structure" style="color: #87CEFA;">Distributed</span>
+        </div>
+        <input type="range" id="slider-structure" min="0" max="100" value="0" step="1">
+        <div class="structure-labels">
+            <span onclick="setStructure(0)">Dist.</span>
+            <span onclick="setStructure(50)">Decent.</span>
+            <span onclick="setStructure(100)">Cent.</span>
+        </div>
+    </div>
+
+    <!-- Unified Stats Panel (Grid Layout) -->
+    <div id="stats-panel" class="glass-panel">
+        <span>FPS</span> <span id="stat-fps">60</span>
+        <span>Nodes</span> <span id="stat-nodes">0</span>
+        <span>Connex</span> <span id="stat-connections">0</span>
+        <span>Packets</span> <span id="stat-packets">0</span>
+        <span>Activity</span> <span id="stat-activity" style="color:#00ff00">0/s</span>
+    </div>
+
+    <!-- UI Overlay (Settings) -->
+    <div id="ui-layer" class="glass-panel">
+        
+        <!-- New Simulation Speed Control -->
+        <h2>Simulation</h2>
+        <div class="control-group">
+            <div class="control-label">Global Speed <span id="val-global-speed" class="control-value">1.0x</span></div>
+            <input type="range" id="slider-global-speed" min="1.0" max="10.0" step="0.1" value="1.0">
+        </div>
+
+        <h2>Nodes</h2>
+        <div class="control-group">
+            <div class="control-label">Count <span id="val-nodes" class="control-value">100</span></div>
+            <input type="range" id="slider-nodes" min="20" max="250" value="100">
+        </div>
+        <div class="control-group">
+            <div class="control-label">Lifespan <span id="val-lifespan" class="control-value">10s</span></div>
+            <input type="range" id="slider-lifespan" min="5" max="60" value="10">
+        </div>
+
+        <h2>Packets</h2>
+        <div class="control-group">
+            <div class="control-label">Count <span id="val-pcount" class="control-value">100</span></div>
+            <input type="range" id="slider-pcount" min="0" max="200" step="5" value="100">
+        </div>
+        <div class="control-group">
+            <div class="control-label">Speed <span id="val-speed" class="control-value">20</span></div>
+            <input type="range" id="slider-speed" min="1" max="40" step="1" value="20">
+        </div>
+
+        <h2>Visualization</h2>
+        <div class="control-group">
+            <div class="control-label">Glow Intensity <span id="val-glow" class="control-value">5</span></div>
+            <input type="range" id="slider-glow" min="1" max="10" step="1" value="5">
+        </div>
+        <div class="control-group">
+            <div class="control-label">Connection Opacity <span id="val-opacity" class="control-value">0.25</span></div>
+            <input type="range" id="slider-opacity" min="0.0" max="1.0" step="0.05" value="0.25">
+        </div>
+        <div class="control-group">
+            <!-- Max reduced to 0.8 -->
+            <div class="control-label">Node Size <span id="val-size" class="control-value">0.4</span></div>
+            <input type="range" id="slider-size" min="0.1" max="0.8" step="0.1" value="0.4">
+        </div>
+
+    </div>
+
+    <script>
+        // ==========================================
+        // CONFIGURATION & STATE
+        // ==========================================
+        const Config = {
+            globalSpeed: 1.0, // New global speed factor
+            structureVal: 0, 
+            targetNodeCount: 100, // Default 100
+            nodeSize: 0.4, // Default 0.4
+            packetSpeed: 20,
+            connectionOpacity: 0.25, // Default 0.25
+            packetCount: 100, 
+            packetGlow: 5, // Default 5
+            nodeLifespan: 10,
+            colors: {
+                bg: new BABYLON.Color3.FromHexString("#050510"),
+                node: new BABYLON.Color3.FromHexString("#ffffff"), // Pure White
+                nodeBirth: new BABYLON.Color3.FromHexString("#00ff00"),
+                nodeDeath: new BABYLON.Color3.FromHexString("#ff0000"),
+                nodeGlow: new BABYLON.Color3.FromHexString("#ffffff"),
+                packet1: new BABYLON.Color3.FromHexString("#4169E1"),
+                packet2: new BABYLON.Color3.FromHexString("#00BFFF"),
+                impact: new BABYLON.Color3.FromHexString("#FFD700"),
+                connection: new BABYLON.Color3(1.0, 1.0, 1.0) 
+            }
+        };
+
+        const getStructureType = () => {
+            if (Config.structureVal < 33) return 'distributed';
+            if (Config.structureVal < 66) return 'decentralized';
+            return 'centralized';
+        };
+
+        // ==========================================
+        // MOBILE DETECTION & OPTIMIZATION  
+        // ==========================================
+        const isMobile = (() => {
+            const hasTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+            const isNarrow = window.innerWidth <= 768;
+            return hasTouch && isNarrow;
+        })();
+
+        // Apply mobile-specific defaults (these don't use BABYLON)
+        if (isMobile) {
+            Config.targetNodeCount = 50;
+            Config.packetCount = 30;
+            Config.packetGlow = 3;
+        }
+
+
+        // ==========================================
+        // MANAGERS
+        // ==========================================
+
+        class TopologyManager {
+            constructor(scene) {
+                this.scene = scene;
+                this.nodes = []; 
+                this.connections = []; 
+                this.clusterCenters = [];
+                this.spawnTimer = 0;
+                this.structureDirty = false;
+                
+                // Initialize Cluster Centers
+                // Reduced from 90 to 50 to match the 'Distributed' mode bounds (which is ~48)
+                // This prevents the simulation from jumping in scale when switching modes.
+                const range = 50; 
+                for(let i=0; i<5; i++) { 
+                    this.clusterCenters.push(this.getSphericalPos(range));
+                }
+            }
+
+            clear() {
+                this.connections.forEach(c => c.dispose());
+                this.connections = [];
+                [...this.nodes].forEach(n => n.forceKill());
+                this.nodes = [];
+            }
+
+            initialGeneration() {
+                this.clear();
+                for(let i=0; i<Config.targetNodeCount; i++) {
+                    this.spawnNode(true);
+                }
+                this.rebuildAllConnections();
+            }
+
+            getSpawnPosition() {
+                const range = 48; 
+                const type = getStructureType();
+                
+                if (type === 'centralized') {
+                    return this.getSphericalPos(range * 0.5);
+                } 
+                else if (type === 'decentralized') {
+                    const center = this.clusterCenters[Math.floor(Math.random() * this.clusterCenters.length)];
+                    const offset = this.getSphericalPos(12); 
+                    return center.add(offset);
+                } 
+                else { 
+                    return this.getSphericalPos(range);
+                }
+            }
+
+            getSphericalPos(scale) {
+                const theta = Math.random() * 2 * Math.PI;
+                const phi = Math.acos(2 * Math.random() - 1);
+                const r = scale * Math.cbrt(Math.random());
+                return new BABYLON.Vector3(
+                    r * Math.sin(phi) * Math.cos(theta),
+                    r * Math.sin(phi) * Math.sin(theta),
+                    r * Math.cos(phi)
+                );
+            }
+
+            spawnNode(instant = false) {
+                const pos = this.getSpawnPosition();
+                let isHub = false;
+                if (Math.random() < (getStructureType() === 'decentralized' ? 0.08 : 0.05)) isHub = true; 
+
+                const node = new Node(this.scene, pos, this.nodes.length, isHub);
+                if(instant) {
+                    node.age = Math.random() * Config.nodeLifespan * 0.5;
+                    node.updateBaseSize();
+                    node.state = 'alive';
+                }
+                this.nodes.push(node);
+                this.connectSingleNode(node);
+            }
+
+            connectSingleNode(node) {
+                this.rebuildSingleNodeConnections(node);
+            }
+
+            rebuildSingleNodeConnections(node) {
+                const type = getStructureType();
+
+                if (type === 'centralized') {
+                    let centerNode = null;
+                    let minD = Infinity;
+                    this.nodes.forEach(n => {
+                        if(n === node || n.state === 'dying') return;
+                        const d = n.position.lengthSquared();
+                        if(d < minD) { minD = d; centerNode = n; }
+                    });
+                    
+                    if(centerNode) {
+                         this.connect(node, centerNode);
+                         if(Math.random() > 0.85) {
+                             const neighbor = this.findNearest(node, this.nodes.filter(n => n !== centerNode && n !== node));
+                             if(neighbor) this.connect(node, neighbor);
+                         }
+                    }
+                }
+                else if (type === 'decentralized') {
+                    let closestCluster = this.clusterCenters[0];
+                    let minCD = Infinity;
+                    this.clusterCenters.forEach(cc => {
+                        const d = BABYLON.Vector3.DistanceSquared(node.position, cc);
+                        if(d < minCD) { minCD = d; closestCluster = cc; }
+                    });
+
+                    let clusterHub = null;
+                    let minHD = Infinity;
+                    this.nodes.forEach(n => {
+                        if(n === node || n.state === 'dying') return;
+                        const d = BABYLON.Vector3.DistanceSquared(n.position, closestCluster);
+                        if(d < 360 && d < minHD) { minHD = d; clusterHub = n; }
+                    });
+
+                    if(clusterHub) {
+                        this.connect(node, clusterHub);
+                    }
+
+                    const peers = this.findKNearest(node, 4);
+                    peers.forEach(p => {
+                        if(BABYLON.Vector3.DistanceSquared(p.position, closestCluster) < 576) { 
+                            this.connect(node, p);
+                        }
+                    });
+
+                    if(node.isHub || Math.random() > 0.90) {
+                        const otherNodes = this.nodes.filter(n => {
+                             const distToMyCluster = BABYLON.Vector3.DistanceSquared(n.position, closestCluster);
+                             return distToMyCluster > 1300; 
+                        });
+                        const bridge = this.findNearest(node, otherNodes);
+                        if(bridge) this.connect(node, bridge);
+                    }
+                }
+                else {
+                    const neighbors = this.findKNearest(node, 3);
+                    neighbors.forEach(n => this.connect(node, n));
+                }
+            }
+
+            rebuildAllConnections() {
+                this.connections.forEach(c => c.dispose());
+                this.connections = [];
+                this.nodes.forEach(n => { n.neighbors = []; n.connections = []; });
+                this.nodes.forEach(node => {
+                    if(node.state !== 'dying') {
+                        this.rebuildSingleNodeConnections(node);
+                    }
+                });
+            }
+
+            connect(nodeA, nodeB) {
+                if (nodeA.neighbors.includes(nodeB)) return;
+                const connection = new Connection(this.scene, nodeA, nodeB);
+                this.connections.push(connection);
+                nodeA.addNeighbor(nodeB, connection);
+                nodeB.addNeighbor(nodeA, connection);
+            }
+
+            findNearest(node, candidates) {
+                let minDist = Infinity;
+                let found = null;
+                for(let other of candidates) {
+                    if (other === node || other.state === 'dying') continue;
+                    let d = BABYLON.Vector3.DistanceSquared(node.position, other.position);
+                    if(d < minDist) { minDist = d; found = other; }
+                }
+                return found;
+            }
+
+            findKNearest(node, k) {
+                const others = this.nodes.filter(n => n !== node && n.state !== 'dying');
+                others.sort((a,b) => {
+                    const dA = BABYLON.Vector3.DistanceSquared(node.position, a.position);
+                    const dB = BABYLON.Vector3.DistanceSquared(node.position, b.position);
+                    return dA - dB;
+                });
+                return others.slice(0, k);
+            }
+
+            update(dt) {
+                this.spawnTimer += dt;
+                
+                if(this.structureDirty) {
+                    this.rebuildAllConnections();
+                    this.structureDirty = false;
+                }
+
+                const diff = Config.targetNodeCount - this.nodes.length;
+                if (diff > 0) {
+                    const spawnRate = Math.min(diff, 5);
+                    for(let k=0; k<spawnRate; k++) this.spawnNode();
+                } else if (diff < 0) {
+                    const killRate = Math.min(Math.abs(diff), 5);
+                    let killed = 0;
+                    for(let i=0; i<this.nodes.length; i++) {
+                        if(killed >= killRate) break;
+                        const n = this.nodes[i];
+                        if(!n.isHub && n.state !== 'dying') { 
+                            n.forceKill(); 
+                            killed++;
+                        }
+                    }
+                }
+
+                for(let i = this.nodes.length - 1; i >= 0; i--) {
+                    const n = this.nodes[i];
+                    n.update(dt);
+                    if(n.isDead) {
+                        this.connections = this.connections.filter(c => {
+                            if (c.nodeA === n || c.nodeB === n) {
+                                c.dispose();
+                                return false;
+                            }
+                            return true;
+                        });
+                        this.nodes.forEach(other => other.removeNeighbor(n));
+                        n.dispose();
+                        this.nodes.splice(i, 1);
+                    }
+                }
+
+                this.connections = this.connections.filter(c => !c.isDisposed);
+                this.connections.forEach(c => c.update());
+            }
+
+            updateAllNodeSizes() {
+                this.nodes.forEach(n => {
+                    if(n.state === 'alive') n.updateBaseSize();
+                });
+            }
+        }
+
+        class Node {
+            constructor(scene, position, id, isHub) {
+                this.scene = scene;
+                this.position = position;
+                this.id = id;
+                this.isHub = isHub;
+                this.neighbors = []; 
+                this.connections = [];
+                
+                this.age = 0;
+                this.lifespan = Config.nodeLifespan * (0.8 + Math.random() * 0.4); 
+                
+                this.state = 'spawning'; 
+                this.isDead = false;
+
+                this.phaseOffset = Math.random() * Math.PI * 2;
+                this.currentSize = isHub ? 2.5 : 1.2;
+
+                this.mesh = BABYLON.MeshBuilder.CreateSphere("n"+id, {diameter: 1, segments: 16}, scene); 
+                this.mesh.position = position;
+
+                this.mat = new BABYLON.StandardMaterial("mat_n"+id, scene);
+                this.mat.diffuseColor = BABYLON.Color3.White(); 
+                this.mat.specularColor = BABYLON.Color3.White();
+                this.mat.specularPower = 16; 
+
+                // --- BRIGHTER FRESNEL SETUP (Pure White) ---
+                this.mat.emissiveFresnelParameters = new BABYLON.FresnelParameters();
+                this.mat.emissiveFresnelParameters.bias = 0.1;
+                this.mat.emissiveFresnelParameters.power = 1.0; 
+                this.mat.emissiveFresnelParameters.leftColor = BABYLON.Color3.White(); 
+                this.mat.emissiveFresnelParameters.rightColor = BABYLON.Color3.White();
+
+                // --- FEATHERED EDGES (Opacity Fresnel) ---
+                this.mat.opacityFresnelParameters = new BABYLON.FresnelParameters();
+                this.mat.opacityFresnelParameters.leftColor = BABYLON.Color3.White(); 
+                this.mat.opacityFresnelParameters.rightColor = BABYLON.Color3.Black(); 
+                this.mat.opacityFresnelParameters.power = 2.5; 
+                this.mat.opacityFresnelParameters.bias = 0.5; 
+
+                this.mat.alpha = 0; 
+                this.mesh.material = this.mat;
+            }
+
+            addNeighbor(node, connection) {
+                this.neighbors.push(node);
+                this.connections.push(connection);
+            }
+
+            removeNeighbor(node) {
+                const idx = this.neighbors.indexOf(node);
+                if(idx > -1) {
+                    this.neighbors.splice(idx, 1);
+                    this.connections.splice(idx, 1);
+                }
+            }
+
+            triggerImpact() {
+                const ripple = BABYLON.MeshBuilder.CreateSphere("rip", {diameter: this.currentSize, segments: isMobile ? 8 : 16}, this.scene);
+                ripple.position = this.position.clone();
+                const rMat = new BABYLON.StandardMaterial("rmat", this.scene);
+                rMat.emissiveColor = Config.colors.impact.scale(0.5); 
+                rMat.diffuseColor = Config.colors.impact;
+                rMat.alpha = 0.15; 
+                rMat.disableLighting = true;
+                ripple.material = rMat;
+
+                const anim = BABYLON.Animation.CreateAndStartAnimation("rippleAnim", ripple, "scaling", 60, 45, 
+                    new BABYLON.Vector3(1,1,1), new BABYLON.Vector3(2.0, 2.0, 2.0), 
+                    BABYLON.Animation.ANIMATIONLOOPMODE_CONSTANT);
+                
+                const animFade = BABYLON.Animation.CreateAndStartAnimation("rippleFade", rMat, "alpha", 60, 45, 
+                    0.15, 0, 
+                    BABYLON.Animation.ANIMATIONLOOPMODE_CONSTANT);
+
+                animFade.onAnimationEnd = () => {
+                    ripple.dispose();
+                    rMat.dispose();
+                };
+            }
+
+            forceKill() {
+                this.isDead = true;
+                this.dispose();
+            }
+
+            updateBaseSize() {
+                const mult = this.isHub ? 2.5 : 1.2;
+                this.currentSize = Config.nodeSize * mult;
+                this.mesh.scaling.setAll(this.currentSize);
+            }
+
+            update(dt) {
+                this.age += dt;
+                
+                const sizeMult = this.isHub ? 2.5 : 1.2;
+                this.currentSize = Config.nodeSize * sizeMult;
+
+                const baseWhite = BABYLON.Color3.White();
+
+                if (this.state === 'spawning') {
+                    const progress = Math.min(this.age / 0.5, 1.0);
+                    this.mesh.scaling.setAll(this.currentSize * progress);
+                    this.mat.alpha = progress;
+                    
+                    const c = BABYLON.Color3.Lerp(Config.colors.nodeBirth, baseWhite, progress);
+                    this.mat.emissiveFresnelParameters.leftColor = c;
+                    this.mat.emissiveFresnelParameters.rightColor = BABYLON.Color3.White();
+
+                    if(progress >= 1.0) this.state = 'alive';
+                }
+                else if (this.state === 'alive') {
+                    if (this.age > (this.lifespan - 2.0)) {
+                        this.state = 'dying';
+                    }
+                    
+                    this.mat.emissiveFresnelParameters.leftColor = baseWhite;
+                    this.mat.emissiveFresnelParameters.rightColor = BABYLON.Color3.White();
+
+                    const w = Math.sin((this.age + this.phaseOffset) * 0.5);
+                    const alpha = 0.3 + (0.7 * (w * 0.5 + 0.5));
+                    this.mat.alpha = alpha;
+                    const breathe = 1.0 + (w * 0.1);
+                    this.mesh.scaling.setAll(this.currentSize * breathe);
+                }
+                else if (this.state === 'dying') {
+                    const deathDuration = 2.0;
+                    const dyingTime = this.age - (this.lifespan - 2.0);
+                    const progress = Math.min(dyingTime / deathDuration, 1.0);
+                    
+                    this.mat.emissiveFresnelParameters.leftColor = BABYLON.Color3.Lerp(baseWhite, Config.colors.nodeDeath, progress);
+                    this.mat.emissiveFresnelParameters.rightColor = BABYLON.Color3.Lerp(BABYLON.Color3.White(), Config.colors.nodeDeath, progress);
+
+                    this.mesh.scaling.setAll(this.currentSize * (1 - progress * 0.5));
+                    this.mat.alpha = 1 - progress;
+                    if (progress >= 1.0) this.isDead = true;
+                }
+            }
+
+            dispose() {
+                this.mesh.dispose();
+                this.mat.dispose();
+            }
+        }
+
+        class Connection {
+            constructor(scene, nodeA, nodeB) {
+                this.scene = scene;
+                this.nodeA = nodeA;
+                this.nodeB = nodeB;
+                this.isDisposed = false;
+                
+                const p1 = nodeA.position;
+                const p2 = nodeB.position;
+                const mid = p1.add(p2).scale(0.5);
+                const dist = BABYLON.Vector3.Distance(p1, p2);
+                
+                const dir = p2.subtract(p1).normalize();
+                const perp = BABYLON.Vector3.Cross(dir, new BABYLON.Vector3(0,1,0)).normalize();
+                if(perp.length() === 0) perp.copyFrom(new BABYLON.Vector3(1,0,0));
+                
+                const curvature = Math.min(dist * 0.25, 4); 
+                const midControl = mid.add(perp.scale(curvature));
+
+                this.curve = BABYLON.Curve3.CreateCatmullRomSpline([p1, midControl, p2], 12);
+                this.path = this.curve.getPoints();
+
+                this.mesh = BABYLON.MeshBuilder.CreateLines("conn", {
+                    points: this.path,
+                    updatable: false
+                }, scene);
+                
+                this.mesh.color = Config.colors.connection;
+                this.mesh.isPickable = false;
+                this.mesh.visibility = Config.connectionOpacity;
+                this.mesh.alpha = Config.connectionOpacity;
+            }
+
+            update() {
+                if(this.isDisposed) return;
+                
+                let alpha = Config.connectionOpacity;
+                if(this.nodeA.state === 'dying') alpha *= this.nodeA.mat.alpha;
+                if(this.nodeB.state === 'dying') alpha *= this.nodeB.mat.alpha;
+                
+                this.mesh.visibility = alpha;
+                this.mesh.alpha = alpha;
+            }
+
+            dispose() {
+                this.isDisposed = true;
+                this.mesh.dispose();
+            }
+        }
+
+        class PacketSystem {
+            constructor(scene, topologyManager) {
+                this.scene = scene;
+                this.tm = topologyManager;
+                this.packets = [];
+                this.impactsAccumulator = 0; // For Activity Counter
+                
+                this.masterContainer = new BABYLON.TransformNode("masterP", scene);
+                
+                const s1 = BABYLON.MeshBuilder.CreateSphere("p1", {diameter: 0.35}, scene);
+                s1.parent = this.masterContainer;
+                s1.position.x = 0.25; 
+                const m1 = new BABYLON.StandardMaterial("pm1", scene);
+                m1.emissiveColor = Config.colors.packet1;
+                m1.disableLighting = true;
+                s1.material = m1;
+
+                const s2 = BABYLON.MeshBuilder.CreateSphere("p2", {diameter: 0.35}, scene);
+                s2.parent = this.masterContainer;
+                s2.position.x = -0.25;
+                const m2 = new BABYLON.StandardMaterial("pm2", scene);
+                m2.emissiveColor = Config.colors.packet2;
+                m2.disableLighting = true;
+                s2.material = m2;
+
+                this.masterContainer.setEnabled(false); 
+                
+                this.trailSystem = isMobile ? null : new BABYLON.ParticleSystem("trails", 2000, scene);
+                this.trailSystem.particleTexture = new BABYLON.Texture("https://www.babylonjs-playground.com/textures/flare.png", scene);
+                this.trailSystem.minSize = 0.05;
+                this.trailSystem.maxSize = 0.2;
+                this.trailSystem.minLifeTime = 0.3;
+                this.trailSystem.maxLifeTime = 0.6;
+                this.trailSystem.emitRate = 0; 
+                this.trailSystem.blendMode = BABYLON.ParticleSystem.BLENDMODE_ONEONE;
+                this.trailSystem.gravity = new BABYLON.Vector3(0, 0, 0);
+                this.trailSystem.color1 = new BABYLON.Color4(0.2, 0.4, 1.0, 1.0);
+                if (this.trailSystem) {
+                    this.trailSystem.colorDead = new BABYLON.Color4(0, 0, 0.2, 0.0);
+                    this.trailSystem.start();
+                }
+            }
+
+            spawnPacket() {
+                if(this.tm.nodes.length < 2) return;
+                
+                const startNode = this.tm.nodes[Math.floor(Math.random() * this.tm.nodes.length)];
+                if(!startNode || startNode.state === 'dying' || startNode.neighbors.length === 0) return;
+
+                let endNode = startNode.neighbors[Math.floor(Math.random() * startNode.neighbors.length)];
+                if(!endNode || endNode.state === 'dying') return;
+
+                const connection = this.tm.connections.find(c => 
+                    (c.nodeA === startNode && c.nodeB === endNode) || 
+                    (c.nodeB === startNode && c.nodeA === endNode)
+                );
+                
+                if(!connection) return;
+
+                const pMesh = this.masterContainer.clone("packet");
+                pMesh.setEnabled(true);
+                
+                let path = connection.path;
+                if(connection.nodeB === startNode) {
+                    path = [...connection.path].reverse();
+                }
+
+                this.packets.push({
+                    mesh: pMesh,
+                    path: path, 
+                    progress: 0,
+                    speed: (0.3 + Math.random() * 0.4) * 0.15,
+                    targetNode: endNode,
+                    rotationSpeed: 5 + Math.random() * 5
+                });
+            }
+
+            update(dt) {
+                while (this.packets.length > Config.packetCount) {
+                    const p = this.packets.pop();
+                    p.mesh.dispose();
+                }
+
+                const deficiency = Config.packetCount - this.packets.length;
+                if (deficiency > 0) {
+                    const toSpawn = Math.min(deficiency, 5); 
+                    for(let k=0; k<toSpawn; k++) {
+                        this.spawnPacket();
+                    }
+                }
+                
+                for(let i = this.packets.length - 1; i >= 0; i--) {
+                    const p = this.packets[i];
+                    
+                    p.progress += p.speed * Config.packetSpeed * dt;
+                    p.mesh.rotation.z += p.rotationSpeed * dt;
+
+                    if(p.progress >= 1.0) {
+                        if(!p.targetNode.isDead) p.targetNode.triggerImpact();
+                        
+                        // Count Impact
+                        this.impactsAccumulator++;
+
+                        p.mesh.dispose();
+                        this.packets.splice(i, 1);
+                    } else {
+                        const totalPoints = p.path.length - 1;
+                        const scaledProg = p.progress * totalPoints;
+                        const idx = Math.floor(scaledProg);
+                        const remainder = scaledProg - idx;
+                        
+                        if(idx < totalPoints) {
+                            const p1 = p.path[idx];
+                            const p2 = p.path[idx+1];
+                            p.mesh.position = BABYLON.Vector3.Lerp(p1, p2, remainder);
+                            
+                            if (this.trailSystem) {
+                                this.trailSystem.emitter = p.mesh.position;
+                                this.trailSystem.emitRate = 50;
+                                this.trailSystem.manualEmitCount = 2;
+                            }
+                        }
+                    }
+                }
+            }
+
+            clear() {
+                this.packets.forEach(p => p.mesh.dispose());
+                this.packets = [];
+            }
+        }
+
+        // ==========================================
+        // INITIALIZATION
+        // ==========================================
+        
+        const canvas = document.getElementById("renderCanvas");
+        const engine = new BABYLON.Engine(canvas, true);
+        
+        const createScene = function () {
+            const scene = new BABYLON.Scene(engine);
+            scene.clearColor = Config.colors.bg.toColor4(1);
+            
+            scene.fogMode = BABYLON.Scene.FOGMODE_EXP;
+            scene.fogDensity = 0.009; 
+            scene.fogColor = scene.clearColor;
+
+            const camera = new BABYLON.ArcRotateCamera("camera", Math.PI/2, Math.PI/2.5, 120, BABYLON.Vector3.Zero(), scene);
+            camera.attachControl(canvas, true);
+            camera.wheelPrecision = 20; // Smoother/Slower zoom (was 10/30)
+            camera.inertia = 0.9; // Higher inertia for "gliding continuation" (default is 0.9)
+            camera.lowerRadiusLimit = 5;  
+            camera.upperRadiusLimit = 400; 
+            
+            camera.useAutoRotationBehavior = true;
+            camera.autoRotationBehavior.idleRotationSpeed = 0.05;
+            camera.autoRotationBehavior.idleWaitTime = 2000;
+            
+            // Increased intensity for better global visibility
+            const hemiLight = new BABYLON.HemisphericLight("hemi", new BABYLON.Vector3(0, 1, 0), scene);
+            hemiLight.intensity = 1.5;
+
+            // Added fill light from below to illuminate shadows
+            const hemiLight2 = new BABYLON.HemisphericLight("hemiDown", new BABYLON.Vector3(0, -1, 0), scene);
+            hemiLight2.intensity = 0.5;
+
+            const gl = new BABYLON.GlowLayer("glow", scene);
+            gl.intensity = Config.packetGlow;
+            scene.gl = gl;
+
+            return scene;
+        };
+
+        const scene = createScene();
+        const tm = new TopologyManager(scene);
+        const ps = new PacketSystem(scene, tm);
+
+        tm.initialGeneration();
+
+        // Animation State
+        let time = 0;
+        let statUpdateTimer = 0;
+        let maxActivitySeen = 50; // Floor start to avoid instant red
+
+        engine.runRenderLoop(function () {
+            const dt = engine.getDeltaTime() / 1000;
+            // Scale simulation speed separately from visual time
+            const simDt = dt * Config.globalSpeed;
+
+            time += dt; // Visual time (Fog) - keep at 1x so it doesn't strobe at 10x speed
+            statUpdateTimer += dt; // UI update timer - keep at 1x
+
+            // --- Dynamic Fog based on Zoom Level ---
+            const fogOscillation = 0.8 + (Math.sin(time * 0.8) * 0.2); 
+            const camera = scene.activeCamera;
+            let radius = camera ? camera.radius : 120;
+            let zoomFactor = 100 / Math.max(radius, 50); 
+            scene.fogDensity = 0.009 * zoomFactor * fogOscillation;
+
+            // Update managers with scaled simulation time
+            tm.update(simDt);
+            ps.update(simDt);
+            
+            // Update Stats UI (Throttled for readability)
+            if(statUpdateTimer > 0.5) {
+                // Calculate Rate
+                const rate = Math.round(ps.impactsAccumulator / statUpdateTimer);
+                
+                // Track max activity for dynamic scaling
+                if(rate > maxActivitySeen) maxActivitySeen = rate;
+                
+                // Dynamic Interpolation based on max observed
+                const ratio = Math.min(rate / maxActivitySeen, 1.0);
+                
+                const green = new BABYLON.Color3(0, 1, 0);
+                const yellow = new BABYLON.Color3(1, 1, 0);
+                const red = new BABYLON.Color3(1, 0, 0);
+                
+                let color;
+                if(ratio < 0.5) {
+                    // Green -> Yellow (0.0 - 0.5 maps to 0.0 - 1.0)
+                    color = BABYLON.Color3.Lerp(green, yellow, ratio * 2);
+                } else {
+                    // Yellow -> Red (0.5 - 1.0 maps to 0.0 - 1.0)
+                    color = BABYLON.Color3.Lerp(yellow, red, (ratio - 0.5) * 2);
+                }
+                
+                const uiActivity = document.getElementById("stat-activity");
+                uiActivity.innerText = rate + "/s";
+                uiActivity.style.color = color.toHexString();
+
+                document.getElementById("stat-fps").innerText = engine.getFps().toFixed(0);
+                document.getElementById("stat-nodes").innerText = tm.nodes.length;
+                document.getElementById("stat-connections").innerText = tm.connections.length;
+                document.getElementById("stat-packets").innerText = ps.packets.length * 2;
+
+                // Reset Counter
+                ps.impactsAccumulator = 0;
+                statUpdateTimer = 0;
+            }
+
+            scene.render();
+        });
+
+        window.addEventListener("resize", () => engine.resize());
+
+        // ==========================================
+        // UI BINDING
+        // ==========================================
+        
+        scene.executeWhenReady(() => {
+             document.getElementById("loading").style.opacity = 0;
+             setTimeout(() => document.getElementById("loading").remove(), 500);
+        });
+
+        // 1. Structure Slider Logic
+        const sliderStructure = document.getElementById("slider-structure");
+        const valStructure = document.getElementById("val-structure");
+        
+        const updateStructureUI = () => {
+            const type = getStructureType();
+            valStructure.innerText = type.charAt(0).toUpperCase() + type.slice(1);
+        };
+
+        sliderStructure.addEventListener("input", (e) => {
+            Config.structureVal = parseInt(e.target.value);
+            updateStructureUI();
+            tm.structureDirty = true;
+        });
+
+        sliderStructure.addEventListener("change", (e) => {
+            let v = parseInt(e.target.value);
+            if (v < 33) v = 0;
+            else if (v < 66) v = 50;
+            else v = 100;
+            
+            sliderStructure.value = v;
+            Config.structureVal = v;
+            updateStructureUI();
+            tm.structureDirty = true;
+        });
+
+        window.setStructure = (val) => {
+            sliderStructure.value = val;
+            Config.structureVal = val;
+            updateStructureUI();
+            tm.structureDirty = true;
+        };
+
+        // 2. Generic Sliders
+        const bindSlider = (id, labelId, configKey, isInt = false) => {
+            const el = document.getElementById(id);
+            const label = document.getElementById(labelId);
+            el.addEventListener("input", (e) => {
+                const v = isInt ? parseInt(e.target.value) : parseFloat(e.target.value);
+                Config[configKey] = v;
+                
+                if (configKey === 'globalSpeed') {
+                    label.innerText = v.toFixed(1) + 'x';
+                } else {
+                    label.innerText = v + (configKey === 'nodeLifespan' ? 's' : '');
+                }
+                
+                // Immediate effects
+                if(configKey === 'packetGlow') scene.gl.intensity = v;
+                if(configKey === 'nodeSize') tm.updateAllNodeSizes();
+            });
+        };
+
+        // New Global Speed Binding
+        bindSlider("slider-global-speed", "val-global-speed", "globalSpeed");
+
+        bindSlider("slider-nodes", "val-nodes", "targetNodeCount", true);
+        bindSlider("slider-lifespan", "val-lifespan", "nodeLifespan", true);
+        
+        bindSlider("slider-pcount", "val-pcount", "packetCount", true);
+        bindSlider("slider-speed", "val-speed", "packetSpeed", true);
+        
+        bindSlider("slider-glow", "val-glow", "packetGlow", true);
+        bindSlider("slider-opacity", "val-opacity", "connectionOpacity");
+        bindSlider("slider-size", "val-size", "nodeSize");
+
+        // 3. Toggle UI Panel
+        const uiLayer = document.getElementById("ui-layer");
+        const toggleBtn = document.getElementById("toggle-ui");
+        
+        toggleBtn.addEventListener("click", () => {
+            const isHidden = uiLayer.classList.contains("hidden");
+            if(isHidden) {
+                uiLayer.classList.remove("hidden");
+                toggleBtn.innerText = "←";
+            } else {
+                uiLayer.classList.add("hidden");
+                toggleBtn.innerText = "☰";
+            }
+        });
+
+        // 4. Reset Button & Camera Reset
+        document.getElementById("btn-reset-stats").addEventListener("click", () => {
+            ps.clear();
+            tm.initialGeneration();
+            
+            // Reset Camera
+            const cam = scene.getCameraByName("camera");
+            if(cam) {
+                // Disable auto rotation so it doesn't fight the animation
+                cam.useAutoRotationBehavior = false;
+
+                // Calculate bounds to ensure fit
+                let maxDist = 0;
+                tm.nodes.forEach(n => {
+                    const d = n.position.length();
+                    if(d > maxDist) maxDist = d;
+                });
+                if(maxDist < 20) maxDist = 50; // default backup
+                
+                const targetRadius = maxDist * 2.8; 
+
+                // Animate Radius
+                BABYLON.Animation.CreateAndStartAnimation("camResetR", cam, "radius", 30, 60, 
+                    cam.radius, targetRadius, BABYLON.Animation.ANIMATIONLOOPMODE_CONSTANT);
+                
+                // Animate Target
+                BABYLON.Animation.CreateAndStartAnimation("camResetT", cam, "target", 30, 60, 
+                    cam.target, BABYLON.Vector3.Zero(), BABYLON.Animation.ANIMATIONLOOPMODE_CONSTANT);
+
+                // Animate Beta (Vertical Angle) to a nice default
+                BABYLON.Animation.CreateAndStartAnimation("camResetB", cam, "beta", 30, 60, 
+                    cam.beta, Math.PI/2.5, BABYLON.Animation.ANIMATIONLOOPMODE_CONSTANT, null, () => {
+                        // Re-enable auto rotate after animation settles
+                        setTimeout(() => { cam.useAutoRotationBehavior = true; }, 1000);
+                    });
+            }
+        });
+
+    </script>
+</body>
+</html>
