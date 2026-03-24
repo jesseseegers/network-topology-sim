@@ -1,0 +1,7 @@
+# Ignore everything by default
+*
+
+# Allow only the files needed for the live site
+!index.html
+!.gitignore
+!.gitattributes

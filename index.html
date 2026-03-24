@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Network Topology Simulation</title>
     <!-- Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
     <!-- Babylon.js Core -->
     <script src="https://cdn.babylonjs.com/babylon.js"></script>
     <script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
@@ -13,7 +13,7 @@
     <style>
         /* --- CSS Reset & Base --- */
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body, html { width: 100%; height: 100%; overflow: hidden; font-family: 'Inter', sans-serif; background: #050510; }
+        body, html { width: 100%; height: 100%; overflow: hidden; font-family: 'DM Mono', monospace; background: #050510; }
 
         /* --- Canvas --- */
         #renderCanvas {
@@ -37,10 +37,10 @@
         /* --- UI Overlay (Left Panel) --- */
         #ui-layer {
             position: absolute;
-            top: 140px; /* Increased to create 20px gap below 100px-tall Top Bar (+20px top margin) */
+            top: 185px; /* Below toggle button (125px + 44px + 16px gap) */
             left: 20px;
             width: 300px;
-            max-height: calc(100vh - 160px); /* Adjusted for new top position */
+            max-height: calc(100vh - 205px);
             overflow-y: auto;
             padding: 20px;
             z-index: 10;
@@ -49,7 +49,7 @@
         }
 
         #ui-layer.hidden {
-            transform: translateX(-20px);
+            transform: translateY(-20px);
             opacity: 0;
             pointer-events: none;
         }
@@ -58,7 +58,7 @@
         #top-bar {
             position: absolute;
             top: 20px;
-            left: 80px; 
+            left: 20px;
             width: 300px; /* Fixed width on desktop */
             padding: 16px 20px; 
             z-index: 10;
@@ -74,7 +74,7 @@
         /* --- Controls --- */
         .control-group { margin-bottom: 16px; }
         .control-label { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 13px; color: #ccc; }
-        .control-value { color: #87CEFA; font-weight: 600; font-family: monospace; }
+        .control-value { color: #87CEFA; font-weight: 500; font-family: 'DM Mono', monospace; }
 
         /* Sliders (Base Desktop) */
         input[type="range"] {
@@ -159,8 +159,8 @@
             text-align: left; /* Changed to Left Align */
             color: #fff; 
             font-weight: 700; 
-            font-family: monospace; 
-            font-size: 13px; 
+            font-family: 'DM Mono', monospace;
+            font-size: 13px;
             min-width: 40px; /* Prevent jogging */
         }
         
@@ -187,10 +187,10 @@
             border-color: rgba(65, 105, 225, 0.5);
         }
 
-        /* --- Toggle UI Button (Fixed Top Left) --- */
+        /* --- Toggle UI Button (Below Top Bar) --- */
         #toggle-ui {
             position: absolute;
-            top: 20px;
+            top: 125px; /* Below the ~100px top bar + gap */
             left: 20px;
             width: 44px;
             height: 44px;
@@ -230,25 +230,29 @@
         #ui-layer::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 2px; }
 
         @media (max-width: 768px) {
-            /* Structure Panel - share row with logo group on Mobile */
-            #top-bar { 
+            /* Structure Panel - full width on Mobile */
+            #top-bar {
                 top: 10px;
-                left: 50px;  
-                right: 145px; 
+                left: 10px;
+                right: 145px;
                 width: auto;
                 padding: 14px 16px;
+            }
+            #toggle-ui {
+                top: 100px; /* Below top bar on mobile */
+                left: 10px;
             }
             .structure-header { margin-bottom: 10px; font-size: 10px; } /* Increased margin to avoid overlap */
             .structure-labels { margin-top: 10px; } /* Increased margin to avoid overlap */
             #top-bar input[type="range"] { margin-bottom: 2px; }
             
             /* Left Panel Full Height & Compact Spacing */
-            #ui-layer { 
-                top: 120px;
+            #ui-layer {
+                top: 150px; /* Below toggle on mobile */
                 left: 10px;
                 width: 40%;
-                min-width: 180px; 
-                max-height: calc(100vh - 130px);
+                min-width: 180px;
+                max-height: calc(100vh - 160px);
                 bottom: 10px;
             }
             #ui-layer h2 { margin-top: 12px; margin-bottom: 6px; }
@@ -333,7 +337,7 @@
             cursor: pointer;
             transition: all 0.2s;
             box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
-            font-family: 'Inter', serif;
+            font-family: 'DM Mono', monospace;
             font-style: italic;
             font-weight: 600;
         }
@@ -367,7 +371,7 @@
             color: #fff;
             position: relative;
             box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
-            font-family: 'Inter', sans-serif;
+            font-family: 'DM Mono', monospace;
         }
         .credits-modal h3 {
             font-size: 11px;
@@ -431,7 +435,7 @@
     <div id="loading"><div class="spinner"></div></div>
 
     <!-- Main Navigation Toggle (Left Arrow / Menu) -->
-    <button id="toggle-ui" class="glass-panel">←</button>
+    <button id="toggle-ui" class="glass-panel">☰</button>
 
     <!-- Top Right Logo & Buttons -->
     <div id="top-right-group">
@@ -481,7 +485,7 @@
     </div>
 
     <!-- UI Overlay (Settings) -->
-    <div id="ui-layer" class="glass-panel">
+    <div id="ui-layer" class="glass-panel hidden">
         
         <!-- New Simulation Speed Control -->
         <h2>Simulation</h2>
@@ -724,7 +728,8 @@
             }
 
             rebuildAllConnections() {
-                this.connections.forEach(c => c.dispose());
+                // Keep old connections alive briefly so glow layer doesn't flash
+                const old = this.connections;
                 this.connections = [];
                 this.nodes.forEach(n => { n.neighbors = []; n.connections = []; });
                 this.nodes.forEach(node => {
@@ -732,6 +737,8 @@
                         this.rebuildSingleNodeConnections(node);
                     }
                 });
+                // Dispose old connections after new ones exist (same frame, glow layer sees both)
+                old.forEach(c => c.dispose());
             }
 
             connect(nodeA, nodeB) {
@@ -806,7 +813,7 @@
                 }
 
                 this.connections = this.connections.filter(c => !c.isDisposed);
-                this.connections.forEach(c => c.update());
+                this.connections.forEach(c => c.update(dt));
             }
 
             updateAllNodeSizes() {
@@ -967,47 +974,77 @@
                 this.nodeA = nodeA;
                 this.nodeB = nodeB;
                 this.isDisposed = false;
-                
+
                 const p1 = nodeA.position;
                 const p2 = nodeB.position;
                 const mid = p1.add(p2).scale(0.5);
                 const dist = BABYLON.Vector3.Distance(p1, p2);
-                
+
                 const dir = p2.subtract(p1).normalize();
                 const perp = BABYLON.Vector3.Cross(dir, new BABYLON.Vector3(0,1,0)).normalize();
                 if(perp.length() === 0) perp.copyFrom(new BABYLON.Vector3(1,0,0));
-                
-                const curvature = Math.min(dist * 0.25, 4); 
+
+                const curvature = Math.min(dist * 0.25, 4);
                 const midControl = mid.add(perp.scale(curvature));
 
                 this.curve = BABYLON.Curve3.CreateCatmullRomSpline([p1, midControl, p2], 12);
                 this.path = this.curve.getPoints();
 
-                this.mesh = BABYLON.MeshBuilder.CreateLines("conn", {
+                // Crisp white line for visual clarity
+                this.lineMesh = BABYLON.MeshBuilder.CreateLines("connLine", {
                     points: this.path,
                     updatable: false
                 }, scene);
-                
-                this.mesh.color = Config.colors.connection;
+                this.lineMesh.color = Config.colors.connection;
+                this.lineMesh.isPickable = false;
+                this.lineMesh.visibility = Config.connectionOpacity;
+                this.lineMesh.alpha = Config.connectionOpacity;
+
+                // Glow tube for soft halo effect (participates in GlowLayer)
+                const tubeRadius = isMobile ? 0.06 : 0.04;
+                this.mesh = BABYLON.MeshBuilder.CreateTube("conn", {
+                    path: this.path,
+                    radius: tubeRadius,
+                    tessellation: 4,
+                    cap: BABYLON.Mesh.NO_CAP,
+                    updatable: false
+                }, scene);
+
+                this.mat = new BABYLON.StandardMaterial("connMat", scene);
+                this.mat.emissiveColor = Config.colors.connection.scale(0.4);
+                this.mat.diffuseColor = BABYLON.Color3.Black();
+                this.mat.specularColor = BABYLON.Color3.Black();
+                this.mat.disableLighting = true;
+                this.mat.alpha = 0; // start invisible, fade in
+                this.mesh.material = this.mat;
                 this.mesh.isPickable = false;
-                this.mesh.visibility = Config.connectionOpacity;
-                this.mesh.alpha = Config.connectionOpacity;
+                this.age = 0;
+                this.fadeInDuration = 0.3; // seconds to fade glow in
             }
 
-            update() {
+            update(dt) {
                 if(this.isDisposed) return;
-                
+
+                this.age += dt || 0.016;
+                const fadeFactor = Math.min(this.age / this.fadeInDuration, 1);
+
                 let alpha = Config.connectionOpacity;
                 if(this.nodeA.state === 'dying') alpha *= this.nodeA.mat.alpha;
                 if(this.nodeB.state === 'dying') alpha *= this.nodeB.mat.alpha;
-                
-                this.mesh.visibility = alpha;
-                this.mesh.alpha = alpha;
+
+                // Crisp line — always visible immediately
+                this.lineMesh.visibility = alpha;
+                this.lineMesh.alpha = alpha;
+                // Glow tube — fades in smoothly
+                this.mat.alpha = alpha * 0.6 * fadeFactor;
+                this.mat.emissiveColor = Config.colors.connection.scale(0.4 * alpha * fadeFactor);
             }
 
             dispose() {
                 this.isDisposed = true;
+                this.lineMesh.dispose();
                 this.mesh.dispose();
+                this.mat.dispose();
             }
         }
 
@@ -1177,15 +1214,54 @@
             const hemiLight2 = new BABYLON.HemisphericLight("hemiDown", new BABYLON.Vector3(0, -1, 0), scene);
             hemiLight2.intensity = 0.5;
 
-            const gl = new BABYLON.GlowLayer("glow", scene);
-            gl.intensity = Config.packetGlow;
+            const gl = new BABYLON.GlowLayer("glow", scene, {
+                mainTextureFixedSize: 512,
+                blurKernelSize: 32,
+            });
+            gl.intensity = Config.packetGlow * 0.5; // halve overall glow intensity
+            // Connection halos reduced, packets/nodes further tamed
+            gl.customEmissiveColorSelector = function(mesh, subMesh, material, result) {
+                if (!material || !material.emissiveColor) {
+                    result.set(0, 0, 0, 0);
+                    return;
+                }
+                if (mesh.name === "conn") {
+                    // Connection tubes: 60% glow
+                    result.set(
+                        material.emissiveColor.r * 0.6,
+                        material.emissiveColor.g * 0.6,
+                        material.emissiveColor.b * 0.6,
+                        material.alpha * 0.6
+                    );
+                } else {
+                    // Nodes & packets: 25% glow
+                    result.set(
+                        material.emissiveColor.r * 0.25,
+                        material.emissiveColor.g * 0.25,
+                        material.emissiveColor.b * 0.25,
+                        material.alpha * 0.25
+                    );
+                }
+            };
             scene.gl = gl;
+
+            // Subtle depth of field — only far edges blur slightly
+            const pipeline = new BABYLON.DefaultRenderingPipeline("dof", true, scene, [camera]);
+            pipeline.depthOfFieldEnabled = true;
+            pipeline.depthOfField.focalLength = 50;
+            pipeline.depthOfField.fStop = 22.0;
+            pipeline.depthOfField.focusDistance = camera.radius * 100;
+            pipeline.depthOfFieldBlurLevel = BABYLON.DepthOfFieldEffectBlurLevel.Low;
+            // Prevent pipeline from lightening the black background
+            pipeline.imageProcessingEnabled = false;
+            scene.dofPipeline = pipeline;
 
             return scene;
         };
 
         const scene = createScene();
         const tm = new TopologyManager(scene);
+        window.__topoManager = tm; // expose for capture choreography
         const ps = new PacketSystem(scene, tm);
 
         tm.initialGeneration();
@@ -1207,8 +1283,13 @@
             const fogOscillation = 0.8 + (Math.sin(time * 0.8) * 0.2); 
             const camera = scene.activeCamera;
             let radius = camera ? camera.radius : 120;
-            let zoomFactor = 100 / Math.max(radius, 50); 
+            let zoomFactor = 100 / Math.max(radius, 50);
             scene.fogDensity = 0.009 * zoomFactor * fogOscillation;
+
+            // Update DOF focus distance to track camera
+            if (scene.dofPipeline) {
+                scene.dofPipeline.depthOfField.focusDistance = radius * 100;
+            }
 
             // Update managers with scaled simulation time
             tm.update(simDt);
@@ -1315,7 +1396,7 @@
                 }
                 
                 // Immediate effects
-                if(configKey === 'packetGlow') scene.gl.intensity = v;
+                if(configKey === 'packetGlow') scene.gl.intensity = v * 0.5;
                 if(configKey === 'nodeSize') tm.updateAllNodeSizes();
             });
         };
@@ -1341,7 +1422,7 @@
             const isHidden = uiLayer.classList.contains("hidden");
             if(isHidden) {
                 uiLayer.classList.remove("hidden");
-                toggleBtn.innerText = "←";
+                toggleBtn.innerText = "↑";
             } else {
                 uiLayer.classList.add("hidden");
                 toggleBtn.innerText = "☰";
