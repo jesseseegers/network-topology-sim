@@ -7,8 +7,8 @@
     <!-- Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
     <!-- Babylon.js Core -->
-    <script src="https://cdn.babylonjs.com/babylon.js"></script>
-    <script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
+    <script src="https://cdn.babylonjs.com/v9.18.2/babylon.js" integrity="sha384-8gyM+MUInamMpMgy1x2NmKRItx6SL1IBItmJJHh0dWTMdnbibVF0BVIY2A5Q9nrf" crossorigin="anonymous"></script>
+    <script src="https://cdn.babylonjs.com/v9.18.2/loaders/babylonjs.loaders.min.js" integrity="sha384-GSL/0d8hiK3bjSwbNqgp6VOVwgKRlhm0l6pXNOdFkPjS5YrRhHHy/03bN8DbJ9bq" crossorigin="anonymous"></script>
 
     <style>
         /* --- CSS Reset & Base --- */
@@ -546,14 +546,14 @@
             packetGlow: 5, // Default 5
             nodeLifespan: 10,
             colors: {
-                bg: new BABYLON.Color3.FromHexString("#050510"),
-                node: new BABYLON.Color3.FromHexString("#ffffff"), // Pure White
-                nodeBirth: new BABYLON.Color3.FromHexString("#00ff00"),
-                nodeDeath: new BABYLON.Color3.FromHexString("#ff0000"),
-                nodeGlow: new BABYLON.Color3.FromHexString("#ffffff"),
-                packet1: new BABYLON.Color3.FromHexString("#4169E1"),
-                packet2: new BABYLON.Color3.FromHexString("#00BFFF"),
-                impact: new BABYLON.Color3.FromHexString("#FFD700"),
+                bg: BABYLON.Color3.FromHexString("#050510"),
+                node: BABYLON.Color3.FromHexString("#ffffff"), // Pure White
+                nodeBirth: BABYLON.Color3.FromHexString("#00ff00"),
+                nodeDeath: BABYLON.Color3.FromHexString("#ff0000"),
+                nodeGlow: BABYLON.Color3.FromHexString("#ffffff"),
+                packet1: BABYLON.Color3.FromHexString("#4169E1"),
+                packet2: BABYLON.Color3.FromHexString("#00BFFF"),
+                impact: BABYLON.Color3.FromHexString("#FFD700"),
                 connection: new BABYLON.Color3(1.0, 1.0, 1.0) 
             }
         };
