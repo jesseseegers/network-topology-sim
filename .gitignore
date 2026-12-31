@@ -3,6 +3,7 @@
 
 # Allow only the files needed for the live site
 !index.html
+!sctp-wordmark.png
 !.gitignore
 !.gitattributes
 !README.md

@@ -2,7 +2,7 @@
 
 An interactive 3D visualization of network topologies — from fully distributed to centralized — showing how nodes connect, packets route, and structure emerges across different network architectures. Built as a companion piece to the essay *Neural Media Literacy* by Jesse Seegers, published in [CODE magazine issue 04](https://code-magazine.net/archive/neural-media-literacy).
 
-**[View the live simulation](https://jesseseegers.github.io/network-topology-sim/)**
+**[View the live simulation](https://network-topology-sim.spatialculturesthinkingpartner.com/)**
 
 ## What It Shows
 
